@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>엄마 아빠 부탁이 있어</title>
+<link rel="artifact-thumbnail" href="thumb.png">
+<!-- 카톡 등 링크 미리보기: 제목과 그림 (설명은 일부러 없음) -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="엄마 아빠 부탁이 있어">
+<meta property="og:url" content="https://donvrmnd.github.io/for-mom-dad/">
+<meta property="og:image" content="https://donvrmnd.github.io/for-mom-dad/thumb.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="claude:search" content="부모님께 부탁을 하는 장난스럽고 진심 어린 한 장짜리 페이지. 노란 파스텔 카드 화면을 한 장씩 넘기며 질문에 답하는데, '아니' 버튼은 누르려고 하면 도망간다. 사진 콜라주와 짧은 편지로 마무리된다.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  /* ── 색깔 모음 (여기 숫자만 바꾸면 전체 색이 바뀜) ── */
+  :root {
+    --bg: #FFF6D6;        /* 배경: 크림 노랑 */
+    --card: #FFFDF5;      /* 카드: 거의 흰색 */
+    --yes: #FFCF4A;       /* 응 버튼 */
+    --yes-shadow: #EDB21C;
+    --no: #EFE8D6;        /* 아니 버튼 */
+    --no-shadow: #D9CFB6;
+    --text: #6B4F2A;      /* 글씨: 따뜻한 갈색 */
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    font-family: 'Jua', sans-serif;
+    color: var(--text);
+    overflow: hidden;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* 화면 한 장. active가 붙은 화면만 보임 */
+  .screen {
+    position: fixed; inset: 0;
+    display: flex;
+    padding: 16px;
+    overflow-y: auto;   /* 작은 폰에서 내용이 길면 스크롤 */
+    opacity: 0; pointer-events: none;
+    transition: opacity .5s ease;
+  }
+  .screen.active { opacity: 1; pointer-events: auto; }
+
+  .card {
+    background: var(--card);
+    border-radius: 28px;
+    padding: 48px 24px 40px;
+    width: 100%; max-width: 380px;
+    margin: auto;       /* 가운데 정렬 (길면 위에서부터 보이게) */
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(180, 140, 40, .15);
+  }
+  h1 { font-size: 44px; font-weight: 400; margin-bottom: 40px; }
+  h2 { font-size: 24px; font-weight: 400; line-height: 1.5; margin-bottom: 36px; word-break: keep-all; }
+
+  .btns { display: flex; gap: 14px; justify-content: center; align-items: center; min-height: 64px; }
+
+  .btn {
+    font-family: inherit; font-size: 21px;
+    border: none; border-radius: 999px;
+    padding: 14px 22px; min-width: 120px;
+    white-space: nowrap;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .yes { background: var(--yes); box-shadow: 0 4px 0 var(--yes-shadow); transition: transform .3s ease; }
+  .no  { background: var(--no);  box-shadow: 0 4px 0 var(--no-shadow); }
+
+  /* 첫 화면: 싫어 버튼이 알겠어 버튼 위에 정확히 겹쳐 있음 */
+  .stack { position: relative; }
+  .stack .btn { width: 140px; }
+  .stack .no { position: absolute; top: 0; left: 0; z-index: 2; }
+
+  /* 도망 모드: 화면 기준으로 자유롭게 이동 */
+  .no.flee {
+    position: fixed; z-index: 10;
+    transition: left .25s ease, top .25s ease;
+  }
+
+  .note { margin-top: 18px; font-size: 15px; opacity: .6; }
+
+  /* 고양이의 효능 화면 */
+  .benefits { text-align: left; padding: 36px 26px 30px; }
+  .benefits h2 { text-align: center; font-weight: 700; font-size: 30px; margin-bottom: 24px; }
+  .item { margin-bottom: 20px; opacity: 0; transform: translateY(8px); transition: opacity .5s, transform .5s; }
+  .item.show { opacity: 1; transform: none; }
+  .item h3 { font-weight: 700; font-size: 20px; margin-bottom: 6px; }
+  .item p, .item li { font-size: 17px; line-height: 1.55; word-break: keep-all; }
+  .item ul { list-style: none; }
+  .item li { padding-left: 12px; text-indent: -12px; margin-bottom: 4px; }
+  .item li::before { content: '· '; }
+  .item small { opacity: .6; font-size: 14px; }
+  .benefits .btns { margin-top: 8px; }
+
+  /* 큰 글자만 있는 화면 (무엇보다 / 귀여움) */
+  .bigtext { font-size: 64px; font-weight: 700; text-align: center; margin: auto; }
+  #screen6 .bigtext { font-size: 84px; }
+  .bigtext.huge { font-size: 100px; line-height: 1.1; }          /* 그래서 말인데 */
+  /* 응/아니 화면인데 글자를 크게 (꼭 끝까지 봐 / 고백) */
+  h2.q-big { font-size: 40px; font-weight: 700; line-height: 1.3; }
+  .btns.column { flex-direction: column; }
+  .btns.column .btn { width: 200px; }
+
+  /* 고양이 사진 화면 */
+  #screen10 { padding: 0; overflow: hidden; }
+  .stage { position: relative; width: 100%; max-width: 480px; height: 100%; margin: 0 auto; }
+
+  /* 모든 사진: left/top = 사진의 '가운데' 위치 */
+  .photo {
+    position: absolute;
+    transform: translate(-50%, -50%) rotate(var(--r));
+    -webkit-user-drag: none;
+  }
+  .polaroid {
+    background: #fff; padding: 10px 10px 36px;
+    box-shadow: 0 10px 28px rgba(120, 90, 30, .25);
+  }
+  .polaroid img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; pointer-events: none; }
+
+  .sticker {
+    filter: drop-shadow(0 4px 6px rgba(120, 90, 30, .3));
+    transform: translate(-50%, -50%) rotate(var(--r)) scale(0);
+    opacity: 0;
+    cursor: pointer;
+  }
+  .sticker.show { animation: stickerIn .5s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+  @keyframes stickerIn {
+    from { transform: translate(-50%, -50%) rotate(var(--r)) scale(0); opacity: 0; }
+    to   { transform: translate(-50%, -50%) rotate(var(--r)) scale(1); opacity: 1; }
+  }
+  /* 스티커를 누르면 꿈틀 */
+  .sticker.wiggle { animation: wiggle .5s ease; opacity: 1; transform: translate(-50%, -50%) rotate(var(--r)); }
+  @keyframes wiggle {
+    0%, 100% { transform: translate(-50%, -50%) rotate(var(--r)) scale(1); }
+    25% { transform: translate(-50%, -50%) rotate(calc(var(--r) - 10deg)) scale(1.08); }
+    75% { transform: translate(-50%, -50%) rotate(calc(var(--r) + 10deg)) scale(1.08); }
+  }
+
+  /* ── 배치 모드 ── */
+  .edit-bar, .edit-result { display: none; }
+  body.editing .edit-bar {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    background: rgba(255, 253, 245, .95); padding: 10px 10px 16px;
+    box-shadow: 0 -4px 16px rgba(120, 90, 30, .15);
+  }
+  body.editing .edit-bar.top { top: 0; bottom: auto; box-shadow: 0 4px 16px rgba(120, 90, 30, .15); }
+  .edit-tip { font-size: 13px; text-align: center; margin-bottom: 8px; opacity: .7; }
+  .edit-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .edit-btns button {
+    font-family: inherit; font-size: 16px; color: var(--text);
+    border: none; border-radius: 12px; padding: 9px 12px;
+    background: var(--no); box-shadow: 0 3px 0 var(--no-shadow); cursor: pointer;
+  }
+  .edit-btns .done { background: var(--yes); box-shadow: 0 3px 0 var(--yes-shadow); }
+  body.editing .sticker { opacity: 1; transform: translate(-50%, -50%) rotate(var(--r)); animation: none; }
+  body.editing .heart { transform: translate(-50%, -50%) rotate(var(--r)); animation: none; }
+
+  /* 사진 화면의 '다음' 버튼: 하트까지 다 나온 뒤에 스르륵 */
+  .photo-next {
+    position: absolute; left: 50%; bottom: 28px; z-index: 5;
+    transform: translateX(-50%);
+    opacity: 0; pointer-events: none; transition: opacity .6s;
+  }
+  .photo-next.show { opacity: 1; pointer-events: auto; }
+  body.editing .photo-next { display: none; }
+
+  /* 이름 소개 / 사연 */
+  .name {
+    font-size: 64px;
+    background: linear-gradient(transparent 60%, var(--yes) 60%);  /* 형광펜 밑줄 */
+    padding: 0 6px;
+  }
+  .story { font-size: 22px; line-height: 1.7; word-break: keep-all; font-weight: 400; }
+  h2.story { font-size: 21px; margin-bottom: 28px; }
+
+  /* 사과 편지 */
+  .letter { padding: 36px 22px 30px; }
+  .letter p { font-size: 18px; line-height: 1.65; margin-bottom: 18px; word-break: keep-all; }
+  .letter .ask { font-size: 21px; font-weight: 700; margin: 26px 0 28px; }
+
+  /* 노란 하트: 톡 나타난 뒤 둥실둥실 */
+  .heart {
+    position: absolute; width: var(--s); height: var(--s);
+    transform: translate(-50%, -50%) rotate(var(--r)) scale(0);
+    pointer-events: none;
+    filter: drop-shadow(0 2px 3px rgba(200, 150, 20, .35));
+  }
+  .heart svg { display: block; width: 100%; height: 100%; }
+  .heart path { fill: #FFD43B; stroke: var(--yes-shadow); stroke-width: 1.2; }
+  .heart.show {
+    animation: heartIn .6s cubic-bezier(.3, 1.6, .5, 1) forwards,
+               bob 2.2s ease-in-out .6s infinite alternate;
+  }
+  @keyframes heartIn {
+    from { transform: translate(-50%, -50%) rotate(var(--r)) scale(0); }
+    to   { transform: translate(-50%, -50%) rotate(var(--r)) scale(1); }
+  }
+  @keyframes bob {
+    from { transform: translate(-50%, -50%) rotate(var(--r)) scale(1); }
+    to   { transform: translate(-50%, calc(-50% - 7px)) rotate(var(--r)) scale(1); }
+  }
+  body.editing .photo { touch-action: none; cursor: grab; }
+  body.editing .photo.selected { outline: 3px dashed var(--yes-shadow); outline-offset: 4px; }
+
+  body.editing .edit-result.open {
+    display: flex; position: fixed; inset: 0; z-index: 60;
+    background: rgba(107, 79, 42, .35); padding: 16px;
+  }
+  .edit-result h3 { font-size: 18px; margin-bottom: 12px; word-break: keep-all; }
+  .edit-result textarea {
+    width: 100%; height: 220px; font-size: 12px; font-family: monospace;
+    border: 2px solid var(--no-shadow); border-radius: 12px; padding: 10px; margin-bottom: 16px;
+    color: var(--text); background: #fff;
+  }
+  .screen.active .pop { animation: pop .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+  @keyframes pop {
+    from { transform: scale(.3); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- ① 첫 화면 -->
+  <section class="screen active" id="screen1">
+    <div class="card">
+      <h1>엄마, 아빠</h1>
+      <div class="btns">
+        <div class="stack">
+          <button class="btn yes" id="yes1">알겠어</button>
+          <button class="btn no" id="no1">싫어</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ② 두 번째 화면 -->
+  <section class="screen" id="screen2">
+    <div class="card">
+      <h2>내가 지금부터 무슨 말을 하든<br>끝까지 들어주고<br>화내지 말아줘</h2>
+      <div class="btns">
+        <button class="btn yes" id="yes2">응</button>
+        <button class="btn no" id="no2">아니</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 약속 확인 화면 -->
+  <section class="screen" id="screen3">
+    <div class="card">
+      <h2>진짜진짜진짜<br>화내지 않기로<br>약속하는 거야?????</h2>
+      <div class="btns">
+        <button class="btn yes" id="yes3">응</button>
+        <button class="btn no" id="no3">아니</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ④ 고양이의 효능 -->
+  <section class="screen" id="screen4">
+    <div class="card benefits">
+      <h2>고양이의 효능</h2>
+      <div class="item">
+        <h3>1. 심신의 안정</h3>
+        <p>보기만 해도 행복해지고<br>스트레스가 풀려.</p>
+      </div>
+      <div class="item">
+        <h3>2. 책임감 형성</h3>
+        <ul>
+          <li>고양이가 보고 싶어서 집에 일찍 들어옴 <small>(시험기간 제외)</small></li>
+          <li>혹시 아플 때를 대비해서 돈을 모음 → 씀씀이가 줄어듦</li>
+          <li>그래서 술자리도 줄어듦</li>
+        </ul>
+      </div>
+      <div class="item">
+        <h3>3. 외로움 감소</h3>
+        <p>혼자 사는데 외롭지가 않음.</p>
+      </div>
+      <div class="item">
+        <h3>4. 깨끗한 집</h3>
+        <p>집을 깨끗하게 유지하게 된다.</p>
+      </div>
+      <div class="btns item">
+        <button class="btn yes" id="next4">다음</button>
+      </div>
+    </div>
+  </section>
+
+  <!--
+    data-next = 다음 화면 이름 (화면을 탭하면 넘어감)
+    data-auto = 몇 ms 뒤에 자동으로 넘어갈지 (없으면 탭해야만 넘어감)
+  -->
+
+  <!-- ⑤ 무엇보다 -->
+  <section class="screen" id="screen5" data-next="screen6" data-auto="2000">
+    <p class="bigtext">무엇보다</p>
+  </section>
+
+  <!-- ⑥ 귀여움 -->
+  <section class="screen" id="screen6" data-next="screen7" data-auto="2200">
+    <p class="bigtext pop">귀여움</p>
+  </section>
+
+  <!-- ⑦ 그래서 말인데... (귀여움보다 더 크게) -->
+  <section class="screen" id="screen7" data-next="screen8" data-auto="2400">
+    <p class="bigtext huge">그래서<br>말인데<br>...</p>
+  </section>
+
+  <!-- ⑧ 꼭 끝까지 봐..! (응/아니) -->
+  <section class="screen" id="screen8">
+    <div class="card">
+      <h2 class="q-big">꼭<br>끝까지 봐..!</h2>
+      <div class="btns">
+        <button class="btn yes">응</button>
+        <button class="btn no">아니</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑨ 고백 (도망가는 버튼 없음, 둘 다 다음으로) -->
+  <section class="screen" id="screen9">
+    <div class="card">
+      <h2 class="q-big">나 실은<br>고양이<br>키우고 있어...</h2>
+      <div class="btns column">
+        <button class="btn yes">키워도 괜찮아</button>
+        <button class="btn yes">그럴 수 있지</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑩ 고양이 사진: 가운데 폴라로이드 + 주변에 스티커가 하나씩 톡톡 나타남 -->
+  <section class="screen" id="screen10">
+    <!-- 사진들은 아래 script의 LAYOUT 목록대로 자동으로 그려짐 -->
+    <div class="stage"></div>
+    <button class="btn yes photo-next" id="next10">다음</button>
+  </section>
+
+  <!-- ⑪ 이름 소개 -->
+  <section class="screen" id="screen11">
+    <div class="card">
+      <h2 class="q-big">이름은<br><span class="name">도화</span>야</h2>
+      <div class="btns">
+        <button class="btn yes" id="next11">어쩌다 키우게 됐어?</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑫ 키우게 된 사연 -->
+  <section class="screen" id="screen12">
+    <div class="card">
+      <p class="story">지인의 지인이<br>죽어가던 길고양이를 주웠는데,<br><br>어쩌다 보니 인연이 돼서<br>내가 키우게 됐어.</p>
+      <div class="btns" style="margin-top: 32px;">
+        <button class="btn yes" id="next12">그래서 결론이 뭔데?</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑬ 사과 편지 (도망가는 버튼 없음) -->
+  <section class="screen" id="screen13">
+    <div class="card letter">
+      <p>말 안 하고 키워서 미안.<br>그런데 나 도화가 너무너무 좋아.<br>너무 소중해.</p>
+      <p>말하려고 했었는데,<br>혼날까 봐, 안 된다고 할까 봐<br>너무 무서웠어..<br>너무 키우고 싶었어. 미안.</p>
+      <p>아까 혼 안 내겠다는 버튼을 누르긴 했지만,<br>여기까지 다 보고도 혼내면 혼날게..</p>
+      <p class="ask">그런데 도화는 계속 키우고 싶어..<br>좀 늦었지만 허락해 줄 수 있을까?</p>
+      <div class="btns column">
+        <button class="btn yes" id="ok13">키워도 괜찮아</button>
+        <button class="btn no" id="no13">안 돼</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑭ '안 돼'를 눌렀을 때: 한 번 더 부탁 ('그래도 안 돼'는 도망감) -->
+  <section class="screen" id="screen14">
+    <div class="card">
+      <h2 class="story">허락을 하고 싶지 않아도,<br>생명을 함부로 버릴 수는 없잖아..<br><br>화난 거 이해해.<br>미안해. 정말 미안해.<br><br>그냥 허락해 주면 안 될까..?</h2>
+      <div class="btns column">
+        <button class="btn yes">어쩔 수 없지, 키워</button>
+        <button class="btn no">그래도 안 돼</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑮ 허락 받음 (마무리) -->
+  <section class="screen" id="screen15">
+    <div class="card">
+      <p class="story">정말 고마워.<br>미안해.<br>고마워.<br>사랑해.</p>
+    </div>
+  </section>
+
+  <!-- 배치 모드(edit.html로 열었을 때만 보임) -->
+  <div class="edit-bar" id="editBar">
+    <p class="edit-tip">사진을 끌어서 옮기고, 고른 사진은 아래 버튼으로 조절</p>
+    <div class="edit-btns">
+      <button data-act="smaller">작게</button>
+      <button data-act="bigger">크게</button>
+      <button data-act="left">↺</button>
+      <button data-act="right">↻</button>
+      <button data-act="front">맨 앞</button>
+      <button data-act="reset">처음대로</button>
+      <button data-act="flip">↕</button>
+      <button data-act="done" class="done">완료</button>
+    </div>
+  </div>
+  <div class="edit-result" id="editResult">
+    <div class="card">
+      <h3>완성! 아래 글을 복사해서 Claude한테 보내줘</h3>
+      <textarea id="layoutCode" readonly></textarea>
+      <div class="btns">
+        <button class="btn yes" id="copyCode">복사하기</button>
+        <button class="btn no" id="closeResult">더 고칠래</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // 화면 바꾸기
+  let autoTimer;
+  function show(id) {
+    clearTimeout(autoTimer);
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const s = document.getElementById(id);
+    s.classList.add('active');
+    // 자동으로 넘어가는 화면이면 타이머 시작
+    if (s.dataset.auto) autoTimer = setTimeout(() => show(s.dataset.next), +s.dataset.auto);
+  }
+
+  // 두 사각형이 겹치는지 확인 (gap만큼 여유)
+  function overlaps(x, y, w, h, r, gap) {
+    return x < r.right + gap && x + w > r.left - gap &&
+           y < r.bottom + gap && y + h > r.top - gap;
+  }
+
+  // 버튼을 화면 안의 빈 곳으로 순간이동
+  function flee(btn, getAvoid) {
+    if (!btn.classList.contains('flee')) {
+      const r = btn.getBoundingClientRect();
+      btn.style.left = r.left + 'px';
+      btn.style.top = r.top + 'px';
+      btn.classList.add('flee');
+      btn.offsetHeight; // 지금 위치를 먼저 확정해야 이동 애니메이션이 보임
+    }
+    // 버튼이 빠져나간 '뒤'의 배치로 피할 곳을 잼 (응 버튼이 가운데로 옮겨가기 때문)
+    const avoid = getAvoid();
+    const w = btn.offsetWidth, h = btn.offsetHeight, m = 16;
+    const curX = parseFloat(btn.style.left), curY = parseFloat(btn.style.top);
+    const maxX = Math.max(m, innerWidth - w - m);
+    const maxY = Math.max(m, innerHeight - h - m);
+    const free = (x, y) => !avoid.some(r => overlaps(x, y, w, h, r, 16));
+    let best = null;
+    for (let i = 0; i < 200; i++) {
+      const x = m + Math.random() * (maxX - m);
+      const y = m + Math.random() * (maxY - m);
+      if (!free(x, y)) continue;                       // 겹치는 자리는 절대 안 됨
+      best = { x, y };
+      if (Math.hypot(x - curX, y - curY) >= 120) break; // 멀리 갈 수 있으면 바로 결정
+    }
+    if (!best) best = { x: m, y: m };                  // 혹시 못 찾으면 왼쪽 위 구석
+    btn.style.left = best.x + 'px';
+    btn.style.top = best.y + 'px';
+  }
+
+  // 도망친 직후 0.5초 동안은 '응' 계열 버튼 클릭을 무시 (손가락 떼는 클릭이 잘못 들어가는 것 방지)
+  let lastFlee = 0;
+  document.addEventListener('click', e => {
+    if (Date.now() - lastFlee < 500 && e.target.closest('.yes')) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+  }, true);
+
+  // 손가락이 닿는 순간(또는 마우스가 다가오면) 도망
+  function makeRunaway(btn, avoid, onFlee) {
+    // 문구·크기를 먼저 바꾸고 나서 갈 곳을 고름 (그래야 안 겹침)
+    const run = e => { e.preventDefault(); lastFlee = Date.now(); onFlee && onFlee(); flee(btn, avoid); };
+    btn.addEventListener('pointerdown', run);
+    // 폰: 손가락을 뗄 때 오는 '클릭'을 취소 (안 그러면 밑에 드러난 응 버튼이 눌림)
+    btn.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+    btn.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') run(e); });
+    btn.addEventListener('click', e => e.preventDefault()); // 절대 눌리지 않음
+  }
+
+  // ① 첫 화면: 싫어를 누르면 도망가면서 알겠어가 드러남
+  const yes1 = document.getElementById('yes1');
+  const no1 = document.getElementById('no1');
+  // 버튼이 커지는 중이어도 '다 커졌을 때 크기'로 계산
+  function finalRect(el, scale) {
+    const r = el.getBoundingClientRect();
+    const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    const w = el.offsetWidth * scale / 2, h = el.offsetHeight * scale / 2;
+    return { left: cx - w, right: cx + w, top: cy - h, bottom: cy + h };
+  }
+  const rectOf = sel => document.querySelector(sel).getBoundingClientRect();
+
+  makeRunaway(no1, () => [finalRect(yes1, 1), rectOf('#screen1 h1')]);
+  yes1.addEventListener('click', () => show('screen2'));
+
+  // 응/아니 질문 화면 만들기: 아니는 도망가고, 도망칠 때마다 문구가 바뀌고 응이 커짐
+  function setupQuestion(screen, noTexts, next) {
+    const yes = document.querySelector(`#${screen} .yes`);
+    const no = document.querySelector(`#${screen} .no`);
+    let count = 0;
+    const yesScale = () => Math.min(1 + count * 0.12, 1.8);
+    makeRunaway(no, () => [finalRect(yes, yesScale()), rectOf(`#${screen} h2`)], () => {
+      no.textContent = noTexts[count % noTexts.length];
+      count++;
+      yes.style.transform = `scale(${yesScale()})`;
+    });
+    yes.addEventListener('click', next);
+  }
+
+  // ② 두 번째 화면
+  setupQuestion('screen2',
+    ['진짜?', '다시 생각해봐', '한 번만…', '제발 😢', '아니라고 하지 마'],
+    () => show('screen3'));
+
+  // ③ 약속 확인 화면
+  setupQuestion('screen3',
+    ['약속 안 해?', '새끼손가락 걸자', '진짜로?', '제발 😢', '아니는 없어'],
+    () => { show('screen4'); revealItems(); });
+
+  // ④ 효능 항목이 하나씩 차례로 나타남
+  function revealItems() {
+    document.querySelectorAll('#screen4 .item').forEach((el, i) => {
+      setTimeout(() => el.classList.add('show'), 400 + i * 700);
+    });
+  }
+  document.getElementById('next4').addEventListener('click', () => show('screen5'));
+
+  // ⑧ 꼭 끝까지 봐..!
+  setupQuestion('screen8',
+    ['안 볼 거야?', '끝까지!', '한 번만 봐줘', '제발 😢', '아니는 없어'],
+    () => show('screen9'));
+
+  // ⑨ 고백: 두 버튼 모두 사진 화면으로
+  document.querySelectorAll('#screen9 .btn').forEach(b =>
+    b.addEventListener('click', () => { show('screen10'); revealStickers(); }));
+
+  // ⑤~⑦ 큰 글자 화면들: data-next로 넘어감 (탭하면 바로, data-auto가 있으면 시간 지나면 자동)
+  document.querySelectorAll('.screen[data-next]').forEach(s => {
+    s.addEventListener('click', () => {
+      if (s.classList.contains('active')) show(s.dataset.next);
+    });
+  });
+
+  // ⑩ 사진 배치 목록
+  //   x, y = 사진 가운데 위치 (화면 가로/세로의 %), w = 사진 너비 (화면 가로의 %), r = 기울기(도)
+  //   목록에서 아래에 있을수록 위에 겹쳐서 보임
+  const LAYOUT = [
+    { src: 'photos/main.jpg',      x: 48.1, y: 46.8, w: 73, r: -3, polaroid: true },
+    { src: 'photos/sticker3.webp', x: 74.9, y: 54.7, w: 34, r: -6 },
+    { src: 'photos/sticker5.webp', x: 41.2, y: 19.1, w: 44, r: 19 },
+    { src: 'photos/sticker6.webp', x: 24.6, y: 72.1, w: 46, r: 5 },
+    { src: 'photos/sticker2.webp', x: 31.5, y: 32.3, w: 46, r: 1 },
+    { src: 'photos/sticker1.webp', x: 80,   y: 68.2, w: 30, r: -8 },
+  ];
+  const SAVE_KEY = 'catLayout2'; // 배치 목록을 바꾸면 숫자를 올려서 예전 임시 저장을 무시
+
+  const EDIT = location.hash === '#edit';   // edit.html로 열면 배치 모드
+  const stage = document.querySelector('.stage');
+  let layout = LAYOUT.map(o => ({ ...o }));
+  let selected = -1;
+
+  // 배치 모드에서는 새로고침해도 안 날아가게 브라우저에 임시 저장
+  if (EDIT) {
+    try { const saved = JSON.parse(localStorage.getItem(SAVE_KEY)); if (saved) layout = saved; } catch (e) {}
+  }
+  function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(layout)); } catch (e) {} }
+
+  // 목록대로 사진 그리기
+  function render() {
+    stage.innerHTML = '';
+    layout.forEach((o, i) => {
+      let el;
+      if (o.polaroid) {
+        el = document.createElement('div');
+        el.className = 'photo polaroid';
+        el.innerHTML = `<img src="${o.src}" alt="고양이 사진" draggable="false">`;
+      } else {
+        el = document.createElement('img');
+        el.className = 'photo sticker';
+        el.src = o.src; el.alt = ''; el.draggable = false;
+      }
+      el.style.left = o.x + '%';
+      el.style.top = o.y + '%';
+      el.style.width = o.w + '%';
+      el.style.setProperty('--r', o.r + 'deg');
+      el.dataset.i = i;
+      if (i === selected) el.classList.add('selected');
+      stage.appendChild(el);
+    });
+    // 노란 하트 (사진 위에 얹힘)
+    HEARTS.forEach(h => {
+      const el = document.createElement('div');
+      el.className = 'heart';
+      el.innerHTML = HEART_SVG;
+      el.style.left = h.x + '%';
+      el.style.top = h.y + '%';
+      el.style.setProperty('--s', h.s + 'px');
+      el.style.setProperty('--r', h.r + 'deg');
+      stage.appendChild(el);
+    });
+  }
+
+  // 하트 위치: x, y = 가운데 위치(%), s = 크기(px), r = 기울기(도)
+  const HEARTS = [
+    { x: 12, y: 7,  s: 30, r: -15 },
+    { x: 84, y: 9,  s: 22, r: 12 },
+    { x: 92, y: 30, s: 18, r: -8 },
+    { x: 7,  y: 52, s: 20, r: 10 },
+    { x: 90, y: 44, s: 26, r: 8 },
+    { x: 14, y: 90, s: 24, r: -10 },
+    { x: 52, y: 82, s: 30, r: 6 },
+    { x: 86, y: 86, s: 22, r: 14 },
+    { x: 66, y: 79, s: 16, r: -6 },
+  ];
+  const HEART_SVG = '<svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+  render();
+
+  // 스티커가 하나씩 톡톡 나타나고, 그다음 하트가 퐁퐁
+  function revealStickers() {
+    const st = stage.querySelectorAll('.sticker');
+    st.forEach((el, i) => setTimeout(() => el.classList.add('show'), 600 + i * 350));
+    const start = 600 + st.length * 350 + 200;
+    const hearts = stage.querySelectorAll('.heart');
+    hearts.forEach((el, i) => setTimeout(() => el.classList.add('show'), start + i * 150));
+    // 하트까지 다 나오면 '다음' 버튼 등장
+    setTimeout(() => document.getElementById('next10').classList.add('show'), start + hearts.length * 150 + 400);
+  }
+
+  // ⑩ → ⑪ → ⑫
+  document.getElementById('next10').addEventListener('click', () => show('screen11'));
+  document.getElementById('next11').addEventListener('click', () => show('screen12'));
+  document.getElementById('next12').addEventListener('click', () => show('screen13'));
+
+  // ⑬ 사과 편지: 키워도 괜찮아 → 고마워 / 안 돼 → 한 번 더 부탁
+  document.getElementById('ok13').addEventListener('click', () => show('screen15'));
+  document.getElementById('no13').addEventListener('click', () => show('screen14'));
+
+  // ⑭ 한 번 더 부탁: '그래도 안 돼'는 도망감
+  setupQuestion('screen14',
+    ['진짜로?', '도화가 보고 있어', '한 번만…', '제발 😢', '안 돼는 없어'],
+    () => show('screen15'));
+  // 스티커 누르면 꿈틀 (배치 모드가 아닐 때)
+  stage.addEventListener('click', e => {
+    const el = e.target.closest('.sticker');
+    if (EDIT || !el) return;
+    el.classList.remove('show', 'wiggle');
+    el.offsetWidth; // 애니메이션 다시 시작하려고
+    el.classList.add('wiggle');
+  });
+
+  // ── 배치 모드 ──
+  if (EDIT) {
+    document.body.classList.add('editing');
+    show('screen10');
+
+    // 끌어서 옮기기
+    let drag = null;
+    stage.addEventListener('pointerdown', e => {
+      const el = e.target.closest('.photo');
+      if (!el) return;
+      e.preventDefault();
+      selected = +el.dataset.i;
+      stage.querySelectorAll('.photo').forEach(x => x.classList.toggle('selected', x === el));
+      const r = stage.getBoundingClientRect();
+      const o = layout[selected];
+      drag = { el, o, r,
+        dx: e.clientX - (r.left + o.x / 100 * r.width),
+        dy: e.clientY - (r.top + o.y / 100 * r.height) };
+      el.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const { el, o, r } = drag;
+      o.x = +((e.clientX - drag.dx - r.left) / r.width * 100).toFixed(1);
+      o.y = +((e.clientY - drag.dy - r.top) / r.height * 100).toFixed(1);
+      el.style.left = o.x + '%';
+      el.style.top = o.y + '%';
+    });
+    const endDrag = () => { if (drag) { drag = null; save(); } };
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+
+    // 아래 버튼들
+    document.querySelectorAll('.edit-btns button').forEach(b => b.addEventListener('click', () => {
+      const act = b.dataset.act;
+      const o = layout[selected];
+      if (act === 'done') return openResult();
+      if (act === 'flip') return document.getElementById('editBar').classList.toggle('top');
+      if (act === 'reset') { layout = LAYOUT.map(x => ({ ...x })); selected = -1; }
+      else if (!o) return alert('먼저 사진을 하나 눌러서 골라줘');
+      else if (act === 'smaller') o.w = Math.max(8, o.w - 3);
+      else if (act === 'bigger') o.w = Math.min(150, o.w + 3);
+      else if (act === 'left') o.r -= 5;
+      else if (act === 'right') o.r += 5;
+      else if (act === 'front') { layout.splice(selected, 1); layout.push(o); selected = layout.length - 1; }
+      render(); save();
+    }));
+
+    // 완료: 배치 결과를 글로 보여주기
+    function openResult() {
+      document.getElementById('layoutCode').value =
+        'const LAYOUT = [\n' +
+        layout.map(o => `  { src: '${o.src}', x: ${o.x}, y: ${o.y}, w: ${o.w}, r: ${o.r}${o.polaroid ? ', polaroid: true' : ''} },`).join('\n') +
+        '\n];';
+      document.getElementById('editResult').classList.add('open');
+    }
+    document.getElementById('closeResult').addEventListener('click', () =>
+      document.getElementById('editResult').classList.remove('open'));
+    document.getElementById('copyCode').addEventListener('click', async e => {
+      const ta = document.getElementById('layoutCode');
+      try { await navigator.clipboard.writeText(ta.value); }
+      catch (err) { ta.select(); document.execCommand('copy'); }
+      e.target.textContent = '복사됐어!';
+      setTimeout(() => e.target.textContent = '복사하기', 1500);
+    });
+  }
+</script>
+</body>
+</html>
