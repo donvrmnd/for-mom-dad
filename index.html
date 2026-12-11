@@ -395,6 +395,16 @@
   <section class="screen" id="screen15">
     <div class="card">
       <p class="story">정말 고마워.<br>미안해.<br>고마워.<br>사랑해.</p>
+      <div class="btns" style="margin-top: 32px;">
+        <button class="btn yes" id="next15">다음 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑯ 마지막 한마디 -->
+  <section class="screen" id="screen16">
+    <div class="card">
+      <p class="story">내가 이렇게까지 말했는데도<br>혼내고 싶고<br>차마 허락하기 싫으면<br>톡으로 얘기해 줘..<br><br>마음의 준비 하고 있을게..</p>
     </div>
   </section>
 
@@ -645,6 +655,7 @@
 
   // ⑬ 사과 편지: 키워도 괜찮아 → 고마워 / 안 돼 → 한 번 더 부탁
   document.getElementById('ok13').addEventListener('click', () => show('screen15'));
+  document.getElementById('next15').addEventListener('click', () => show('screen16'));
   document.getElementById('no13').addEventListener('click', () => show('screen14'));
 
   // ⑭ 한 번 더 부탁: '그래도 안 돼'는 도망감
