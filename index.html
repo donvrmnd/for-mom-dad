@@ -438,9 +438,44 @@
   </div>
 
 <script>
+  // ── 알림: 부모님이 누른 걸 ntfy 앱으로 받기 ──
+  //   링크 끝에 ?test 를 붙여서 열면 알림을 안 보냄 (내가 테스트할 때)
+  const NTFY_TOPIC = 'md-7a5b7d4c16be1ac1c3ee';
+  const NOTIFY = !/[?&]test/.test(location.search) && location.hash !== '#edit';
+  function notify(msg) {
+    if (!NOTIFY) return;
+    fetch('https://ntfy.sh/', {
+      method: 'POST', keepalive: true,
+      body: JSON.stringify({ topic: NTFY_TOPIC, title: '엄마 아빠 사이트', message: msg })
+    }).catch(() => {});
+  }
+  // 알림을 보낼 화면들 (버튼으로 고르는 화면)
+  const REPORT = {
+    screen1: '① 엄마, 아빠',
+    screen2: '② 화내지 말아줘',
+    screen3: '③ 약속하는 거야?',
+    screen8: '④ 꼭 끝까지 봐',
+    screen9: '⑤ 고양이 키우고 있어',
+    screen13: '⑥ 사과 편지',
+    screen14: '⑦ 안 돼 눌렀을 때',
+  };
+  const fleeCount = {};
+  let lastLabel = '';
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b) lastLabel = b.textContent.trim();
+  }, true);
+  notify('📱 링크 열었음');
+
   // 화면 바꾸기
   let autoTimer;
   function show(id) {
+    const prev = document.querySelector('.screen.active');
+    if (prev && REPORT[prev.id]) {
+      const n = fleeCount[prev.id] || 0;
+      notify(REPORT[prev.id] + (n ? ` — 아니 ${n}번 도망` : '') + ` → 「${lastLabel}」 누름`);
+    }
+    if (id === 'screen16') notify('🏁 마지막 화면까지 다 봄');
     clearTimeout(autoTimer);
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     const s = document.getElementById(id);
@@ -496,7 +531,7 @@
   // 손가락이 닿는 순간(또는 마우스가 다가오면) 도망
   function makeRunaway(btn, avoid, onFlee) {
     // 문구·크기를 먼저 바꾸고 나서 갈 곳을 고름 (그래야 안 겹침)
-    const run = e => { e.preventDefault(); lastFlee = Date.now(); onFlee && onFlee(); flee(btn, avoid); };
+    const run = e => { e.preventDefault(); lastFlee = Date.now(); const sid = btn.closest('.screen').id; fleeCount[sid] = (fleeCount[sid] || 0) + 1; onFlee && onFlee(); flee(btn, avoid); };
     btn.addEventListener('pointerdown', run);
     // 폰: 손가락을 뗄 때 오는 '클릭'을 취소 (안 그러면 밑에 드러난 응 버튼이 눌림)
     btn.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
