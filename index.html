@@ -77,7 +77,7 @@
   .yes { background: var(--yes); box-shadow: 0 4px 0 var(--yes-shadow); transition: transform .3s ease; }
   .no  { background: var(--no);  box-shadow: 0 4px 0 var(--no-shadow); }
 
-  /* 첫 화면: 싫어 버튼이 알겠어 버튼 위에 정확히 겹쳐 있음 */
+  /* 첫 화면: 아니 버튼이 응 버튼 위에 정확히 겹쳐 있음 */
   .stack { position: relative; }
   .stack .btn { width: 140px; }
   .stack .no { position: absolute; top: 0; left: 0; z-index: 2; }
@@ -238,8 +238,8 @@
       <h1>엄마, 아빠</h1>
       <div class="btns">
         <div class="stack">
-          <button class="btn yes" id="yes1">알겠어</button>
-          <button class="btn no" id="no1">싫어</button>
+          <button class="btn yes" id="yes1">응</button>
+          <button class="btn no" id="no1">아니</button>
         </div>
       </div>
     </div>
@@ -490,7 +490,7 @@
     btn.addEventListener('click', e => e.preventDefault()); // 절대 눌리지 않음
   }
 
-  // ① 첫 화면: 싫어를 누르면 도망가면서 알겠어가 드러남
+  // ① 첫 화면: 아니를 누르면 도망가면서 응이 드러남
   const yes1 = document.getElementById('yes1');
   const no1 = document.getElementById('no1');
   // 버튼이 커지는 중이어도 '다 커졌을 때 크기'로 계산
