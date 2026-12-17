@@ -365,7 +365,17 @@
     <div class="card">
       <p class="story">지인의 지인이<br>죽어가던 길고양이를 주웠는데,<br><br>어쩌다 보니 인연이 돼서<br>내가 키우게 됐어.</p>
       <div class="btns" style="margin-top: 32px;">
-        <button class="btn yes" id="next12">그래서 결론이 뭔데?</button>
+        <button class="btn yes" id="next12">언제부터?</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑫-2 언제부터 -->
+  <section class="screen" id="screen12b">
+    <div class="card">
+      <p class="story">한 달 조금 넘었어..ㅎㅎ.......</p>
+      <div class="btns" style="margin-top: 32px;">
+        <button class="btn yes" id="next12b">그래서 결론이 뭔데?</button>
       </div>
     </div>
   </section>
@@ -441,7 +451,7 @@
   // ── 알림: 부모님이 누른 걸 디스코드로 받기 ──
   //   링크 끝에 ?test 를 붙여서 열면 알림을 안 보냄 (내가 테스트할 때)
   const DISCORD_HOOK = 'https://discord.com/api/webhooks/1583005073699643526/laJtk9e3a7jPWY8Wj0ZM2Ufnt2Kodk8_S2szukgcMw8HbhDB8jGbK8Pto61ozGKucxwR';
-  const NOTIFY = !/[?&]test/.test(location.search) && location.hash !== '#edit';
+  const NOTIFY = !/[?&]test/.test(location.search) && location.hash !== '#edit' && location.hostname !== 'localhost';
   function notify(msg) {
     if (!NOTIFY) return;
     fetch(DISCORD_HOOK, {
@@ -691,7 +701,8 @@
   // ⑩ → ⑪ → ⑫
   document.getElementById('next10').addEventListener('click', () => show('screen11'));
   document.getElementById('next11').addEventListener('click', () => show('screen12'));
-  document.getElementById('next12').addEventListener('click', () => show('screen13'));
+  document.getElementById('next12').addEventListener('click', () => show('screen12b'));
+  document.getElementById('next12b').addEventListener('click', () => show('screen13'));
 
   // ⑬ 사과 편지: 키워도 괜찮아 → 고마워 / 안 돼 → 한 번 더 부탁
   document.getElementById('ok13').addEventListener('click', () => show('screen15'));
