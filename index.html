@@ -444,9 +444,9 @@
   const NOTIFY = !/[?&]test/.test(location.search) && location.hash !== '#edit';
   function notify(msg) {
     if (!NOTIFY) return;
-    fetch('https://ntfy.sh/', {
-      method: 'POST', keepalive: true,
-      body: JSON.stringify({ topic: NTFY_TOPIC, title: '엄마 아빠 사이트', message: msg })
+    // no-cors: 답장은 안 읽고 보내기만 함 (그래야 브라우저가 막지 않음)
+    fetch('https://ntfy.sh/' + NTFY_TOPIC + '?title=' + encodeURIComponent('엄마 아빠 사이트'), {
+      method: 'POST', mode: 'no-cors', keepalive: true, body: msg
     }).catch(() => {});
   }
   // 알림을 보낼 화면들 (버튼으로 고르는 화면)
