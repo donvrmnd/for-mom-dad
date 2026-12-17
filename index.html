@@ -438,15 +438,16 @@
   </div>
 
 <script>
-  // ── 알림: 부모님이 누른 걸 ntfy 앱으로 받기 ──
+  // ── 알림: 부모님이 누른 걸 디스코드로 받기 ──
   //   링크 끝에 ?test 를 붙여서 열면 알림을 안 보냄 (내가 테스트할 때)
-  const NTFY_TOPIC = 'md-7a5b7d4c16be1ac1c3ee';
+  const DISCORD_HOOK = 'https://discord.com/api/webhooks/1583005073699643526/laJtk9e3a7jPWY8Wj0ZM2Ufnt2Kodk8_S2szukgcMw8HbhDB8jGbK8Pto61ozGKucxwR';
   const NOTIFY = !/[?&]test/.test(location.search) && location.hash !== '#edit';
   function notify(msg) {
     if (!NOTIFY) return;
-    // no-cors: 답장은 안 읽고 보내기만 함 (그래야 브라우저가 막지 않음)
-    fetch('https://ntfy.sh/' + NTFY_TOPIC + '?title=' + encodeURIComponent('엄마 아빠 사이트'), {
-      method: 'POST', mode: 'no-cors', keepalive: true, body: msg
+    fetch(DISCORD_HOOK, {
+      method: 'POST', keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: '엄마 아빠 사이트', content: msg })
     }).catch(() => {});
   }
   // 알림을 보낼 화면들 (버튼으로 고르는 화면)
